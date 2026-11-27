@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in – Kestrel</title>
+<meta name="description" content="Sign in to your Kestrel account.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body data-page="account">
+<header class="site-header" id="site-header"></header>
+<main id="main" class="wrap page account-page">
+ <section class="account-panel">
+  <p class="account-kicker">YOUR KESTREL ACCOUNT</p>
+  <h1>Welcome back.</h1>
+  <p class="account-intro">Sign in to keep your favorite finds and orders close.</p>
+  <form data-demo="This sign-in preview isn't connected to authentication yet.">
+   <label class="field">Email address<input type="email" name="email" autocomplete="email" required></label>
+   <label class="field">Password<input type="password" name="password" autocomplete="current-password" required></label>
+   <button class="btn btn-brand" type="submit">Sign in</button>
+  </form>
+  <p class="msg" role="status"></p>
+  <p class="account-note">Account sign-in is a visual preview; no credentials are stored or sent.</p>
+ </section>
+</main>
+<footer class="site-footer" id="site-footer"></footer>
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

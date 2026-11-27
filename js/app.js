@@ -28,11 +28,16 @@ const page=document.body.dataset.page;
 const cur=page==='category'?'shop':page;
 const nav=(h,t,k)=>`<a href="${h}"${k===cur?' aria-current="page"':''}>${t}</a>`;
 const menu=`<details class="menu${cur==='shop'?' on':''}"><summary>Shop</summary><div class="menu-panel"><a class="mh all" href="shop.html">All products</a>${CATS.map(c=>`<div><a class="mh" href="${c.slug}.html">${c.i} ${c.name.replace(/&/g,'&amp;')}</a>${c.subs.filter(t=>P.some(p=>p.cat===c.name&&p.sub===t)).map(t=>`<a href="${c.slug}.html?sub=${encodeURIComponent(t)}">${t.replace(/&/g,'&amp;')}</a>`).join('')}</div>`).join('')}</div></details>`;
-$('#site-header').innerHTML=`<a class="skip" href="#main">Skip to content</a><div class="wrap hdr"><a class="logo" href="index.html"><b>K</b>Kestrel</a><form class="search" role="search" action="shop.html"><label class="sr" for="q">Search</label><input id="q" name="q" type="search" placeholder="Search products"></form><a class="cart-btn" href="cart.html">Cart <span class="count" id="cart-count">0</span></a><nav class="nav" aria-label="Main">${nav('index.html','Home','home')}${menu}${nav('new-arrivals.html','New Arrivals','new-arrivals')}${nav('best-sellers.html','Best Sellers','best-sellers')}${nav('sale.html','Sale','sale')}${nav('about.html','About Us','about')}${nav('contact.html','Contact','contact')}</nav></div>`;
+$('#site-header').innerHTML=`<a class="skip" href="#main">Skip to content</a><div class="wrap hdr"><a class="logo" href="index.html"><b>K</b>Kestrel</a><form class="search" role="search" action="shop.html"><label class="sr" for="q">Search</label><input id="q" name="q" type="search" placeholder="Search products"><button class="search-submit" type="submit" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg></button></form><a class="account-btn" href="account.html" aria-label="Sign in" title="Sign in"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4.5 21a7.5 7.5 0 0 1 15 0"></path></svg></a><a class="cart-btn" href="cart.html" aria-label="Cart"><svg class="header-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.2 11.1a2 2 0 0 0 2 1.6h8.5a2 2 0 0 0 1.9-1.5L21 8H6"></path><circle cx="10" cy="20" r="1"></circle><circle cx="18" cy="20" r="1"></circle></svg><span class="count" id="cart-count">0</span></a><nav class="nav" aria-label="Main">${nav('index.html','Home','home')}${menu}${nav('new-arrivals.html','New Arrivals','new-arrivals')}${nav('best-sellers.html','Best Sellers','best-sellers')}${nav('sale.html','Sale','sale')}${nav('about.html','About Us','about')}${nav('contact.html','Contact','contact')}</nav></div>`;
 document.addEventListener('click',e=>{const m=$('.menu');if(m&&!m.contains(e.target))m.open=false});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('.menu').open=false});
 $('#q').value=qs.get('q')||'';
-$('#site-footer').innerHTML=`<div class="wrap"><span>© 2026 Kestrel Luggage</span><nav aria-label="Footer"><a href="support.html#shipping">Shipping</a><a href="support.html#returns">Returns</a><a href="support.html#warranty">Warranty</a><a href="contact.html">Contact</a></nav></div>`;
+$('#site-footer').innerHTML=`<div class="wrap"><div class="footer-main">
+ <div class="footer-brand"><a class="logo" href="index.html"><b>K</b>Kestrel</a><p>Thoughtful picks for the everyday, the away, and everywhere in between.</p><p class="footer-contact">Need a hand? <a href="contact.html">Talk to our team</a></p></div>
+ <div class="footer-column"><h2>Shop</h2><nav class="footer-links" aria-label="Shop"><a href="shop.html">All products</a>${CATS.slice(0,6).map(c=>`<a href="${c.slug}.html">${c.name.replace(/&/g,'&amp;')}</a>`).join('')}</nav></div>
+ <div class="footer-column"><h2>Customer care</h2><nav class="footer-links" aria-label="Customer care"><a href="support.html#shipping">Shipping information</a><a href="support.html#returns">Returns and exchanges</a><a href="support.html#warranty">Warranty</a><a href="contact.html">Contact us</a><a href="account.html">Your account</a></nav></div>
+ <div class="footer-column"><h2>Discover</h2><nav class="footer-links" aria-label="Discover"><a href="new-arrivals.html">New arrivals</a><a href="best-sellers.html">Best sellers</a><a href="sale.html">Sale</a><a href="about.html">About Kestrel</a><a href="index.html#journal-title">From the journal</a><a href="index.html#social-title">Style feed</a></nav></div>
+ </div><div class="footer-bottom"><span>© ${new Date().getFullYear()} Kestrel. All rights reserved.</span><span>Made for wherever life takes you.</span></div></div>`;
 Cart.badge();
 
 /* ---- global behaviour: add to cart works identically on every page ---- */
@@ -58,10 +63,48 @@ if(sl){
  sl.addEventListener('mouseenter',stop);sl.addEventListener('mouseleave',play);sl.addEventListener('focusin',stop);sl.addEventListener('focusout',play);
  show(0);label();play();
 }
-if($('#best')) $('#best').innerHTML=cards(P.slice(0,5));
+if($('#best')){
+ const track=$('#best'),controls=$$('.best-arrow');
+ track.innerHTML=cards(P.slice(0,5));
+ const updateBestControls=()=>controls.forEach(b=>{b.disabled=b.dataset.bestDirection==='-1'?track.scrollLeft<=1:track.scrollLeft+track.clientWidth>=track.scrollWidth-1});
+ controls.forEach(b=>b.addEventListener('click',()=>track.scrollBy({left:+b.dataset.bestDirection*(track.clientWidth*.75),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})));
+ track.addEventListener('scroll',updateBestControls,{passive:true});
+ window.addEventListener('resize',updateBestControls);
+ updateBestControls();
+}
 
-if($('#catgrid')) $('#catgrid').innerHTML=CATS.map(c=>`<a class="ctile theme-${c.slug}" href="${c.slug}.html"><span aria-hidden="true">${c.i}</span>${c.name.replace(/&/g,'&amp;')}</a>`).join('');
+const categoryImages={
+  'fashion-clothing':'sage-green-crew-neck-t-shirt.webp',
+  'kids-toys':'colorful-building-block-set.webp',
+  electronics:'wireless-over-ear-headphones.webp',
+  'home-living':'ceramic-table-lamp.webp',
+  'beauty-personal-care':'moisturizing-cream-jar.webp',
+  'footwear-accessories':'white-low-top-sneakers.webp',
+  'sports-fitness':'hex-dumbbell-set.webp',
+  'books-stationery':'hardcover-book-set.webp',
+  'grocery-food':'fresh-vegetable-basket.webp',
+  'pet-supplies':'cat-scratching-post.webp'
+};
+if($('#catgrid')){
+ const track=$('#catgrid'),controls=$$('.category-arrow');
+ track.innerHTML=CATS.map(c=>`<a class="ctile theme-${c.slug}" href="${c.slug}.html"><span class="ctile-art"><img src="img/products/${categoryImages[c.slug]}" alt="" width="144" height="144" loading="lazy"></span><span class="ctile-name">${c.name.replace(/&/g,'&amp;')}</span></a>`).join('');
+ const updateCategoryControls=()=>controls.forEach(b=>{b.disabled=b.dataset.categoryDirection==='-1'?track.scrollLeft<=1:track.scrollLeft+track.clientWidth>=track.scrollWidth-1});
+ controls.forEach(b=>b.addEventListener('click',()=>track.scrollBy({left:+b.dataset.categoryDirection*(track.clientWidth*.75),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})));
+ track.addEventListener('scroll',updateCategoryControls,{passive:true});
+ window.addEventListener('resize',updateCategoryControls);
+ updateCategoryControls();
+}
+if($('#all-categories')) $('#all-categories').innerHTML=CATS.map(c=>`<a class="all-category-card theme-${c.slug}" href="${c.slug}.html"><img src="img/products/${categoryImages[c.slug]}" alt="" width="640" height="640" loading="lazy"><span class="all-category-content"><span class="all-category-kicker">EXPLORE COLLECTION</span><strong>${c.name.replace(/&/g,'&amp;')}</strong><span class="all-category-description">${c.blurb}</span><b aria-hidden="true">↗</b></span></a>`).join('');
 if($('#newgrid')) $('#newgrid').innerHTML=cards(P.filter(p=>p.badge==='New').slice(0,4));
+
+if($('#social-grid')){
+ const track=$('#social-grid'),controls=$$('.social-arrow');
+ const updateSocialControls=()=>controls.forEach(b=>{b.disabled=b.dataset.socialDirection==='-1'?track.scrollLeft<=1:track.scrollLeft+track.clientWidth>=track.scrollWidth-1});
+ controls.forEach(b=>b.addEventListener('click',()=>{const item=track.firstElementChild,step=item?item.getBoundingClientRect().width+parseFloat(getComputedStyle(track).gap):track.clientWidth*.75;track.scrollBy({left:+b.dataset.socialDirection*step,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}));
+ track.addEventListener('scroll',updateSocialControls,{passive:true});
+ window.addEventListener('resize',updateSocialControls);
+ updateSocialControls();
+}
 
 let sub=qs.get('sub')||'';const here=CATS.find(c=>c.name===document.body.dataset.cat);
 const subs=here?here.subs.filter(t=>P.some(p=>p.cat===here.name&&p.sub===t)):[];
