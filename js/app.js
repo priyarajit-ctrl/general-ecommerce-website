@@ -27,7 +27,7 @@ const cards=l=>l.map(card).join('');
 const page=document.body.dataset.page;
 const cur=page==='category'?'shop':page;
 const nav=(h,t,k)=>`<a href="${h}"${k===cur?' aria-current="page"':''}>${t}</a>`;
-const menu=`<details class="menu${cur==='shop'?' on':''}"><summary>Shop</summary><div class="menu-panel"><a class="mh all" href="shop.html">All products</a>${CATS.map(c=>`<div><a class="mh" href="${c.slug}.html">${c.i} ${c.name.replace(/&/g,'&amp;')}</a>${c.subs.map(t=>`<a href="${c.slug}.html?sub=${encodeURIComponent(t)}">${t.replace(/&/g,'&amp;')}</a>`).join('')}</div>`).join('')}</div></details>`;
+const menu=`<details class="menu${cur==='shop'?' on':''}"><summary>Shop</summary><div class="menu-panel"><a class="mh all" href="shop.html">All products</a>${CATS.map(c=>`<div><a class="mh" href="${c.slug}.html">${c.i} ${c.name.replace(/&/g,'&amp;')}</a>${c.subs.filter(t=>P.some(p=>p.cat===c.name&&p.sub===t)).map(t=>`<a href="${c.slug}.html?sub=${encodeURIComponent(t)}">${t.replace(/&/g,'&amp;')}</a>`).join('')}</div>`).join('')}</div></details>`;
 $('#site-header').innerHTML=`<a class="skip" href="#main">Skip to content</a><div class="wrap hdr"><a class="logo" href="index.html"><b>K</b>Kestrel</a><form class="search" role="search" action="shop.html"><label class="sr" for="q">Search</label><input id="q" name="q" type="search" placeholder="Search products"></form><a class="cart-btn" href="cart.html">Cart <span class="count" id="cart-count">0</span></a><nav class="nav" aria-label="Main">${nav('index.html','Home','home')}${menu}${nav('new-arrivals.html','New Arrivals','new-arrivals')}${nav('best-sellers.html','Best Sellers','best-sellers')}${nav('sale.html','Sale','sale')}${nav('about.html','About Us','about')}${nav('contact.html','Contact','contact')}</nav></div>`;
 document.addEventListener('click',e=>{const m=$('.menu');if(m&&!m.contains(e.target))m.open=false});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('.menu').open=false});
@@ -44,24 +44,39 @@ document.addEventListener('click',e=>{
 $$('form[data-demo]').forEach(f=>f.addEventListener('submit',e=>{e.preventDefault();const m=$('.msg',f.parentElement)||$('.msg',f);m.textContent=f.dataset.demo;f.reset()}));
 
 /* ---- pages ---- */
+const sl=$('.slider');
+if(sl){
+ const slides=$$('.slide',sl),dots=$('.dots',sl),box=$('#slides'),pp=$('.pp',sl);
+ let i=0,timer,paused=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ dots.innerHTML=slides.map((_,k)=>`<button type="button" aria-label="Go to slide ${k+1}"></button>`).join('');
+ const show=n=>{i=(n+slides.length)%slides.length;slides.forEach((s,k)=>s.hidden=k!==i);$$('button',dots).forEach((b,k)=>b.setAttribute('aria-current',k===i))};
+ const stop=()=>clearInterval(timer),play=()=>{stop();if(!paused)timer=setInterval(()=>show(i+1),6000)};
+ const label=()=>{pp.textContent=paused?'Play':'Pause';box.setAttribute('aria-live',paused?'polite':'off')};
+ $('.prev',sl).onclick=()=>{show(i-1);play()};$('.next',sl).onclick=()=>{show(i+1);play()};
+ dots.onclick=e=>{const k=$$('button',dots).indexOf(e.target.closest('button'));if(k>-1){show(k);play()}};
+ pp.onclick=()=>{paused=!paused;label();play()};
+ sl.addEventListener('mouseenter',stop);sl.addEventListener('mouseleave',play);sl.addEventListener('focusin',stop);sl.addEventListener('focusout',play);
+ show(0);label();play();
+}
 if($('#best')) $('#best').innerHTML=cards(P.slice(0,5));
 
 if($('#catgrid')) $('#catgrid').innerHTML=CATS.map(c=>`<a class="ctile theme-${c.slug}" href="${c.slug}.html"><span aria-hidden="true">${c.i}</span>${c.name.replace(/&/g,'&amp;')}</a>`).join('');
 if($('#newgrid')) $('#newgrid').innerHTML=cards(P.filter(p=>p.badge==='New').slice(0,4));
 
 let sub=qs.get('sub')||'';const here=CATS.find(c=>c.name===document.body.dataset.cat);
+const subs=here?here.subs.filter(t=>P.some(p=>p.cat===here.name&&p.sub===t)):[];
 const top=[...P].sort((a,b)=>b.sales-a.sales).slice(0,12);
 const LISTS={category:p=>p.cat===document.body.dataset.cat&&(!sub||p.sub===sub),'new-arrivals':p=>p.badge==='New','best-sellers':p=>top.includes(p),sale:p=>p.was};
 if(LISTS[page]){
  const sorts={best:(a,b)=>b.sales-a.sales,low:(a,b)=>a.price-b.price,high:(a,b)=>b.price-a.price,disc:(a,b)=>(1-b.price/b.was)-(1-a.price/a.was)};
- const draw=()=>{$$('[data-i]').forEach(b=>b.setAttribute('aria-pressed',(here?.subs[+b.dataset.i]||'')===sub));const k=$('#sort').value;let l=P.filter(LISTS[page]);if(sorts[k])l=[...l].sort(sorts[k]);
+ const draw=()=>{$$('[data-i]').forEach(b=>b.setAttribute('aria-pressed',(subs[+b.dataset.i]||'')===sub));const k=$('#sort').value;let l=P.filter(LISTS[page]);if(sorts[k])l=[...l].sort(sorts[k]);
   $('#grid').innerHTML=l.length?cards(l):'<p>Nothing here yet. <a href="shop.html">Browse all products</a>.</p>';
   $('#count').textContent=`${l.length} product${l.length===1?'':'s'}`};
  $('#sort').value={'best-sellers':'best',sale:'disc'}[page]||'featured';
  if(page==='category'){const box=document.createElement('div');box.className='chips';box.style.marginTop='24px';box.setAttribute('role','group');box.setAttribute('aria-label','Subcategory');
-  box.innerHTML=['All',...here.subs].map((t,i)=>`<button class="chip" data-i="${i-1}">${t.replace(/&/g,'&amp;')}</button>`).join('');
+  box.innerHTML=['All',...subs].map((t,i)=>`<button class="chip" data-i="${i-1}">${t.replace(/&/g,'&amp;')}</button>`).join('');
   $('.toolbar').before(box);
-  box.addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;sub=here.subs[+b.dataset.i]||'';history.replaceState(null,'',location.pathname+(sub?'?sub='+encodeURIComponent(sub):''));draw()})}
+  box.addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;sub=subs[+b.dataset.i]||'';history.replaceState(null,'',location.pathname+(sub?'?sub='+encodeURIComponent(sub):''));draw()})}
  $('#sort').addEventListener('change',draw);draw();
 }
 
@@ -97,7 +112,7 @@ if(page==='product'){
  if(!p){m.innerHTML='<h1>Product not found</h1><p><a href="shop.html">Back to all bags</a></p>'}
  else{
   document.title=`${p.name} – Kestrel Luggage`;
-  m.innerHTML=`<div class="card-img">${p.badge?`<span class="badge">${p.badge}</span>`:''}${bag(p)}</div><div><p class="muted"><a href="${CATS.find(c=>c.name===p.cat).slug}.html">${p.cat}</a></p><h1>${p.name}</h1><p class="spec">${p.spec}</p><p class="price"><strong>${inr(p.price)}</strong>${p.was?` <s><span class="sr">Original price </span>${inr(p.was)}</s> <span class="save">Save ${Math.round((1-p.price/p.was)*100)}%</span>`:''}</p><p>${p.d}</p><div class="buy"><label class="sr" for="qty">Quantity</label><select id="qty">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<option>${n}</option>`)}</select><button class="btn btn-y" data-add="${p.id}" data-q="#qty">Add to cart</button></div><ul class="ticks"><li>10-year warranty on shell, wheels and zips</li><li>Free shipping over ₹3,000, delivered in 2–4 days</li><li>30-day easy returns</li></ul></div>`;
+  m.innerHTML=`<div class="card-img">${p.badge?`<span class="badge">${p.badge}</span>`:''}${bag(p)}</div><div><p class="muted"><a href="${CATS.find(c=>c.name===p.cat).slug}.html">${p.cat}</a></p><h1>${p.name}</h1><p class="spec">${p.spec}</p><p class="price"><strong>${inr(p.price)}</strong>${p.was?` <s><span class="sr">Original price </span>${inr(p.was)}</s> <span class="save">Save ${Math.round((1-p.price/p.was)*100)}%</span>`:''}</p><p>${p.d}</p><div class="buy"><label class="sr" for="qty">Quantity</label><select id="qty">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<option>${n}</option>`)}</select><button class="btn btn-brand" data-add="${p.id}" data-q="#qty">Add to cart</button></div><ul class="ticks"><li>10-year warranty on shell, wheels and zips</li><li>Free shipping over ₹3,000, delivered in 2–4 days</li><li>30-day easy returns</li></ul></div>`;
   $('#related').innerHTML=cards(P.filter(x=>x.cat===p.cat&&x.id!==p.id).concat(P.filter(x=>x.cat!==p.cat)).slice(0,4));
  }
 }
@@ -122,7 +137,7 @@ if(page==='checkout'){
  $('#form').addEventListener('submit',e=>{e.preventDefault();
   const n='KST'+Math.floor(100000+Math.random()*900000);Cart.set({});
   $('#form').hidden=true;$('#done').hidden=false;
-  $('#done').innerHTML=`<h2>Order placed</h2><p>Thanks, ${$('#name').value}. Your order <strong>${n}</strong> will arrive in 2–4 days. Confirmation goes to ${$('#email').value}.</p><p><a class="btn btn-y" href="index.html">Back to home</a></p>`;
+  $('#done').innerHTML=`<h2>Order placed</h2><p>Thanks, ${$('#name').value}. Your order <strong>${n}</strong> will arrive in 2–4 days. Confirmation goes to ${$('#email').value}.</p><p><a class="btn btn-brand" href="index.html">Back to home</a></p>`;
   $('#totals').innerHTML='';$('#done').focus();
  });
 }
